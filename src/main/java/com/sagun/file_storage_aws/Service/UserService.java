@@ -1,6 +1,12 @@
 package com.sagun.file_storage_aws.Service;
 
-import com.sagun.file_storage_aws.dto.*;
+import com.sagun.file_storage_aws.dto.request.LoginRequestDTO;
+import com.sagun.file_storage_aws.dto.request.UpdateProfileRequestDTO;
+import com.sagun.file_storage_aws.dto.request.UserRequestDTO;
+import com.sagun.file_storage_aws.dto.response.LoginResponseDTO;
+import com.sagun.file_storage_aws.dto.response.MeResponseDto;
+import com.sagun.file_storage_aws.dto.response.UpdateProfileResponseDTO;
+import com.sagun.file_storage_aws.dto.response.UserResponseDTO;
 import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 import com.sagun.file_storage_aws.repository.UserRepository;
@@ -24,6 +30,7 @@ import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -135,6 +142,11 @@ public class UserService {
             messages.add("No changes were made");
         }
         return UpdateProfileResponseDTO.from(user, messages);
+    }
+
+    public MeResponseDto me(UserPrincipal userPrincipal){
+        User user = userRepository.findByUsername(userPrincipal.getUsername()).orElseThrow(() -> new IllegalArgumentException("Bad Credentials"));
+        return MeResponseDto.from(user);
     }
 
 }

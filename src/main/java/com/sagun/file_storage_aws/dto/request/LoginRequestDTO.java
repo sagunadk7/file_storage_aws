@@ -1,11 +1,9 @@
 
-package com.sagun.file_storage_aws.dto;
+package com.sagun.file_storage_aws.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
-import java.util.Locale;
 
 public record LoginRequestDTO(
 

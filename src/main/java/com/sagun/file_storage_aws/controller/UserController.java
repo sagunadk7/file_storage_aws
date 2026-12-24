@@ -1,19 +1,21 @@
 package com.sagun.file_storage_aws.controller;
 
 import com.sagun.file_storage_aws.Service.UserService;
-import com.sagun.file_storage_aws.dto.*;
+import com.sagun.file_storage_aws.dto.request.LoginRequestDTO;
+import com.sagun.file_storage_aws.dto.request.UpdateProfileRequestDTO;
+import com.sagun.file_storage_aws.dto.request.UserRequestDTO;
+import com.sagun.file_storage_aws.dto.response.LoginResponseDTO;
+import com.sagun.file_storage_aws.dto.response.MeResponseDto;
+import com.sagun.file_storage_aws.dto.response.UpdateProfileResponseDTO;
+import com.sagun.file_storage_aws.dto.response.UserResponseDTO;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 import jakarta.validation.Valid;
-import jdk.swing.interop.SwingInterOpUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/user")
+@RequestMapping("/api/v1/auth/user")
 @RequiredArgsConstructor
 public class UserController {
 
@@ -31,8 +33,13 @@ public class UserController {
 
     @PostMapping("/update")
     public UpdateProfileResponseDTO update(@AuthenticationPrincipal UserPrincipal principal,
-                                          @Valid @RequestBody UpdateProfileRequestDTO requestDTO){
+                                           @Valid @RequestBody UpdateProfileRequestDTO requestDTO){
         return userService.updateProfile(principal, requestDTO);
+    }
+
+    @GetMapping("/me")
+    public MeResponseDto me(@AuthenticationPrincipal UserPrincipal principal){
+        return userService.me(principal);
     }
 
 

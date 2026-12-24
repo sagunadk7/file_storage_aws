@@ -19,7 +19,7 @@ import java.util.UUID;
 @Setter
 @Table(name = "permissions",
 uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"resource_id","shared_with_user_id"})
+        @UniqueConstraint(name = "permission_resource_id_shared_with_user_id_key", columnNames = {"resource_id","shared_with_user_id"})
 },
 indexes = @Index(name = "idx_permissions_user",columnList = "shared_with_user_id"))
 public class Permission {
@@ -37,7 +37,7 @@ public class Permission {
     private ResourceType resourceType;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id",nullable = false)
+    @JoinColumn(name = "shared_with_user_id",nullable = false)
     private User sharedWithUser;
 
     @Enumerated(EnumType.STRING)

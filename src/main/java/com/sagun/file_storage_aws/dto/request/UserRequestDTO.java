@@ -1,4 +1,4 @@
-package com.sagun.file_storage_aws.dto;
+package com.sagun.file_storage_aws.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

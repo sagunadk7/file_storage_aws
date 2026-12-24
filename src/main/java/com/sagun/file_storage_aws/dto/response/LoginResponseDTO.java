@@ -1,7 +1,6 @@
 
-package com.sagun.file_storage_aws.dto;
+package com.sagun.file_storage_aws.dto.response;
 
-import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 
 import java.time.Instant;

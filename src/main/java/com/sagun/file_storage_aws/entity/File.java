@@ -20,8 +20,7 @@ import java.util.UUID;
         @UniqueConstraint(columnNames = {"owner_id","folder_id","name"})
 },
 indexes = {
-        @Index(name = "idx_files_folder", columnList = "folder_id"),
-        @Index(name = "idx_files_owner", columnList = "owner_id")
+        @Index(name = "idx_files_folder", columnList = "folder_id")
 })
 public class File {
 
@@ -57,7 +56,7 @@ public class File {
     private String checksumSha256;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "upload_status",length = 20)
+    @Column(name = "upload_status",nullable = false, length = 20)
     private UploadStatus status = UploadStatus.PENDING;
 
     @Column(name = "is_trashed", nullable = false)

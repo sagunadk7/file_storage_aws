@@ -1,6 +1,12 @@
 package com.sagun.file_storage_aws.globalExceptionHandler;
 
 
+
+import com.sagun.file_storage_aws.dto.response.ErrorResponse;
+import com.sagun.file_storage_aws.exception.DuplicateFolderException;
+import com.sagun.file_storage_aws.exception.ForbiddenAccessException;
+import com.sagun.file_storage_aws.exception.ResourceNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +46,10 @@ public class GlobalExceptionsHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,message);
     }
 
+    public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest request){
+        return build(HttpStatus.INTERNAL_SERVER_ERROR,"unexpected error",request);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     ResponseEntity<Map<String, Object>> handleBadCredentials(BadCredentialsException exception){
 
@@ -60,9 +70,34 @@ public class GlobalExceptionsHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail handleIllegalArgument(AccessDeniedException exception){
+    ProblemDetail handleAccessDeniedArgument(AccessDeniedException exception){
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
+    @ExceptionHandler(ForbiddenAccessException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenAccessException ex, HttpServletRequest req) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest req) {
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(DuplicateFolderException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateFolderException ex, HttpServletRequest req) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), req);
+    }
+
+    private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request){
+        ErrorResponse body = new ErrorResponse(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(status).body(body);
+    }
 
 }

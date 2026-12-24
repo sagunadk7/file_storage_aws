@@ -1,4 +1,4 @@
-package com.sagun.file_storage_aws.dto;
+package com.sagun.file_storage_aws.dto.response;
 
 import com.sagun.file_storage_aws.entity.User;
 
