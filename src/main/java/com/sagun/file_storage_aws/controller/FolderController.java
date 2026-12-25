@@ -2,15 +2,15 @@ package com.sagun.file_storage_aws.controller;
 
 import com.sagun.file_storage_aws.Service.FolderService;
 import com.sagun.file_storage_aws.dto.request.FolderRequestDto;
+import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/folders")
@@ -24,5 +24,18 @@ public class FolderController {
                                           @Valid @RequestBody FolderRequestDto requestDto){
         return folderService.createFolder(principal, requestDto);
     }
+
+    @GetMapping("/root")
+    public FolderDetailResponseDto getRoot(@AuthenticationPrincipal UserPrincipal principal){
+        return folderService.getRootFolders(principal);
+    }
+
+    @GetMapping("/{folderId}")
+    public FolderDetailResponseDto getFolder(@AuthenticationPrincipal UserPrincipal principal,
+                                             @PathVariable UUID folderId){
+        return folderService.getFolder(principal, folderId);
+    }
+
+
 
 }

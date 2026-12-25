@@ -13,6 +13,7 @@ public record FolderResponseDto (
         String folderName,
         UUID parentFolderId,
         UUID userId,
+        boolean isRootFolder,
         Instant createdAt,
         Instant updatedAt
 

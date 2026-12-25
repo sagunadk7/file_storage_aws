@@ -30,7 +30,7 @@ public class File {
     private UUID fileId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "folder_id")
+    @JoinColumn(name = "folder_id", nullable = false)
     private Folder folder;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
