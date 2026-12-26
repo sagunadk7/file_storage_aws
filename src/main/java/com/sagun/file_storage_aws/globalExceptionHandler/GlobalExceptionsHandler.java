@@ -6,6 +6,7 @@ import com.sagun.file_storage_aws.dto.response.ErrorResponse;
 import com.sagun.file_storage_aws.exception.DuplicateFolderException;
 import com.sagun.file_storage_aws.exception.ForbiddenAccessException;
 import com.sagun.file_storage_aws.exception.ResourceNotFoundException;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -98,6 +99,11 @@ public class GlobalExceptionsHandler {
                 request.getRequestURI()
         );
         return ResponseEntity.status(status).body(body);
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockException exception, HttpServletRequest request){
+        return  build(HttpStatus.CONFLICT,"Folder was modified by another request, retry",request);
     }
 
 }

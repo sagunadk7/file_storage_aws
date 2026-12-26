@@ -1,6 +1,7 @@
 package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.dto.request.FolderRequestDto;
+import com.sagun.file_storage_aws.dto.request.FolderUpdateRequestDto;
 import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
@@ -25,6 +26,7 @@ import java.awt.print.Pageable;
 import java.lang.module.ResolutionException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -113,9 +115,96 @@ public class FolderService {
         return FolderDetailResponseDto.from(folder,files,subfolders);
     }
 
+    @Transactional
+    public FolderResponseDto updateFolder(UserPrincipal principal, UUID folderId, FolderUpdateRequestDto request){
+
+        UUID userId = principal.getId();
+        User owner = loadOwner(userId);
+        boolean moveToRoot = Boolean.TRUE.equals(request.moveToRoot());
+
+        Folder folder = folderRepository.findByIdAndOwner(folderId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Folder not found"));
+
+        if(moveToRoot && request.parentFolderId() != null){
+            throw new IllegalArgumentException("Specify either parentFolderId or moveToRoot, not both");
+        }
+
+        String finalName = folder.getName();
+        if(request.name() != null){
+            String trimmed = request.name().trim();
+            if(trimmed.isEmpty()){
+                throw new IllegalArgumentException("Folder name cannot be blank");
+            }
+            finalName = trimmed;
+        }
+
+        Folder finalParent = folder.getParentFolder();
+        boolean parentChanged = false;
+
+        if(moveToRoot){
+            parentChanged = true;
+            finalParent = null;
+        } else if (request.parentFolderId() != null) {
+            UUID newParentId = request.parentFolderId();
+            if(newParentId.equals(folder.getFolderId())){
+                throw new IllegalArgumentException("Cannot move a folder into itself");
+            }
+            Folder newParent = folderRepository.findByIdAndOwner(newParentId,userId)
+                    .orElseThrow(()-> new ResourceNotFoundException("Parent folder not found"));
+            if(isDescendantOf(newParent,folder)){
+                throw new IllegalArgumentException("Cannot move a folder into its own subfolder");
+            }
+            finalParent = newParent;
+            parentChanged = true;
+        }
+
+        boolean nameChanged =!finalName.equalsIgnoreCase(folder.getName());
+        boolean parentActuallyChanged = parentChanged && !sameParent(folder.getParentFolder(), finalParent);
+
+        if(!nameChanged && !parentActuallyChanged){
+            return FolderResponseDto.from(folder);
+        }
+
+        boolean exists = (finalParent == null)
+                ? folderRepository.existsByNameIgnoreCaseAndOwnerAndParentFolderIsNull(finalName, owner)
+                : folderRepository.existsByNameIgnoreCaseAndOwnerAndParentFolder(finalName, owner, finalParent);
+
+       if(exists){
+           throw new DuplicateFolderException("Folder name already taken in this directory");
+       }
+       folder.setName(finalName);
+       folder.setParentFolder(finalParent);
+        try {
+            Folder saved = folderRepository.saveAndFlush(folder);
+            return FolderResponseDto.from(saved);
+        } catch (DataIntegrityViolationException e){
+            throw new DuplicateFolderException("Folder name is already taken in this directory");
+        }
+
+    }
+
     private User loadOwner(UUID userId){
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
+
+    private boolean isDescendantOf(Folder candidate, Folder ancestor){
+        Folder current = candidate;
+        while (current != null){
+            if(current.getFolderId().equals(ancestor.getFolderId())){
+                return true;
+            }
+            current = current.getParentFolder();
+        }
+        return false;
+    }
+
+    private boolean sameParent(Folder a , Folder b ){
+        if(a==null && b == null) return true;
+        if(a==null || b == null) return false;
+        return a.getFolderId().equals(b.getFolderId());
+    }
+
+
 
 }
