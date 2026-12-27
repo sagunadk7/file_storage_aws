@@ -3,9 +3,7 @@ package com.sagun.file_storage_aws.globalExceptionHandler;
 
 
 import com.sagun.file_storage_aws.dto.response.ErrorResponse;
-import com.sagun.file_storage_aws.exception.DuplicateFolderException;
-import com.sagun.file_storage_aws.exception.ForbiddenAccessException;
-import com.sagun.file_storage_aws.exception.ResourceNotFoundException;
+import com.sagun.file_storage_aws.exception.*;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -17,6 +15,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.nio.file.AccessDeniedException;
 import java.time.Instant;
@@ -90,6 +89,28 @@ public class GlobalExceptionsHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), req);
     }
 
+    @ExceptionHandler(DuplicateFileException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateFileException  ex, HttpServletRequest req) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockException exception, HttpServletRequest request){
+        return  build(HttpStatus.CONFLICT,"Folder was modified by another request, retry",request);
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    public ResponseEntity<ErrorResponse> handleQuotaExceeded(QuotaExceededException exception, HttpServletRequest request){
+        return  build(HttpStatus.FORBIDDEN, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(S3Exception.class)
+    public ResponseEntity<ErrorResponse> handleS3Exception(S3Exception exception, HttpServletRequest request){
+        return  build(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
+
+
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request){
         ErrorResponse body = new ErrorResponse(
                 Instant.now(),
@@ -101,9 +122,6 @@ public class GlobalExceptionsHandler {
         return ResponseEntity.status(status).body(body);
     }
 
-    @ExceptionHandler(OptimisticLockException.class)
-    public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockException exception, HttpServletRequest request){
-        return  build(HttpStatus.CONFLICT,"Folder was modified by another request, retry",request);
-    }
+
 
 }

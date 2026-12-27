@@ -6,7 +6,6 @@ import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
 import com.sagun.file_storage_aws.dto.response.SubFolderDto;
-import com.sagun.file_storage_aws.entity.File;
 import com.sagun.file_storage_aws.entity.Folder;
 import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.exception.DuplicateFolderException;
@@ -18,19 +17,12 @@ import com.sagun.file_storage_aws.repository.FolderRepository;
 import com.sagun.file_storage_aws.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.awt.print.Pageable;
-import java.lang.module.ResolutionException;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor

@@ -39,7 +39,7 @@ public class FolderController {
         return folderService.getFolder(principal, folderId);
     }
 
-    @PutMapping("/{folderId}")
+    @PatchMapping("/{folderId}")
     public ResponseEntity<FolderResponseDto> updateFolder(@AuthenticationPrincipal UserPrincipal principal,
                                                           @PathVariable UUID folderId,
                                                           @Valid @RequestBody FolderUpdateRequestDto request){

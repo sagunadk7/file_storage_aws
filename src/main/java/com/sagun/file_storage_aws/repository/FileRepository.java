@@ -16,6 +16,6 @@ public interface FileRepository extends JpaRepository<File, UUID> {
 
     List<File> findByFolderAndOwnerAndIsTrashedFalseOrderByCreatedAtDesc(Folder folder, User owner );
 
-    boolean existsByNameIgnoreCaseAndOwnerAndFolder(User owner, Folder folder, String name);
+    boolean existsByNameIgnoreCaseAndOwnerAndFolder(String name,User owner, Folder folder);
 
 }
