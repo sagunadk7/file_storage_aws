@@ -70,6 +70,9 @@ public class File {
     @Column(name = "updated_at",nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "upload_expires_at")
+    private Instant uploadExpiresAt;
+
     @Version
     private int version;
 }

@@ -109,7 +109,10 @@ public class GlobalExceptionsHandler {
         return  build(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
-
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalStateException(IllegalStateException exception, HttpServletRequest request){
+        return  build(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request){
         ErrorResponse body = new ErrorResponse(

@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URL;
 import java.util.UUID;
 
 @RestController
@@ -28,7 +29,19 @@ public class FileController {
     @PostMapping("/{fileId}/success")
     public ResponseEntity<Void> success(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                                              @PathVariable UUID fileId){
-        return fileService.updateStatus(userPrincipal,fileId);
+        return fileService.success(userPrincipal,fileId);
+    }
+
+    @PostMapping("/{fileId}/failed")
+    public ResponseEntity<Void> failed(@AuthenticationPrincipal UserPrincipal userPrincipal,
+                                        @PathVariable UUID fileId){
+        System.out.println("here 1");
+        return fileService.failed(userPrincipal,fileId);
+    }
+
+    @GetMapping("/download")
+    public URL download(){
+        return fileService.downloadUrl();
     }
 
 }

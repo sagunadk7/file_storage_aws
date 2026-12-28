@@ -1,8 +1,8 @@
 package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.config.S3PresignerConfig.AwsBucketName;
+import com.sagun.file_storage_aws.entity.File;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -22,11 +23,12 @@ public class AwsS3PresignedService {
     private final AwsBucketName awsBucketName;
     private final S3Client s3Client;
 
-    public PresignedPutObjectRequest generateUploadUrl(String key, String contentType, Duration expiration){
+    public PresignedPutObjectRequest generateUploadUrl(String key, Long fileSize,String contentType, Duration expiration){
         PutObjectRequest objectRequest = PutObjectRequest.builder()
                 .bucket(awsBucketName.name())
                 .key(key)
                 .contentType(contentType)
+                .contentLength(fileSize)
                 .build();
 
         PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
@@ -51,19 +53,19 @@ public class AwsS3PresignedService {
         return presigner.presignGetObject(presignRequest);
     }
 
-    public boolean objectExists(String key){
+    public boolean verifyUploadObject(File file){
         try{
-            HeadObjectResponse headObjectResponse = s3Client.headObject(HeadObjectRequest.builder()
+            HeadObjectResponse response = s3Client.headObject(HeadObjectRequest.builder()
                     .bucket(awsBucketName.name())
-                    .key(key)
+                    .key(file.getS3Key())
                     .build());
-            return true;
-        } catch (NoSuchKeyException e){
-            return false;
-        } catch (S3Exception exception){
+            return Objects.equals(response.contentLength(), file.getSizeBytes())
+                    && response.contentType() != null
+                    && response.contentType().equalsIgnoreCase(file.getMimeType()) ;
+        }catch (S3Exception exception){
             if(exception.statusCode() == 404 ) return false;
+            throw exception;
         }
-        return false;
     }
 
 }
