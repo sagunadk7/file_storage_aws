@@ -38,5 +38,7 @@ public interface FileRepository extends JpaRepository<File, UUID> {
             Pageable pageable
     );
 
+    Optional<File> findByFileIdAndFolderFolderIdAndOwnerUserIdAndIsTrashedFalse(UUID fileId, UUID folderId, UUID ownerId);
+
 
 }

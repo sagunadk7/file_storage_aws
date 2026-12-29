@@ -12,6 +12,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.net.URL;
 import java.time.Duration;
 import java.util.Objects;
 
@@ -39,7 +40,7 @@ public class AwsS3PresignedService {
         return presigner.presignPutObject(presignRequest);
     }
 
-    public PresignedGetObjectRequest generateDownloadUrl(String key, Duration expiration){
+    public URL generateDownloadUrl(String key, Duration expiration){
         GetObjectRequest objectRequest = GetObjectRequest.builder()
                 .bucket(awsBucketName.name())
                 .key(key)
@@ -50,7 +51,7 @@ public class AwsS3PresignedService {
                 .getObjectRequest(objectRequest)
                 .build();
 
-        return presigner.presignGetObject(presignRequest);
+        return presigner.presignGetObject(presignRequest).url();
     }
 
     public boolean verifyUploadObject(File file){

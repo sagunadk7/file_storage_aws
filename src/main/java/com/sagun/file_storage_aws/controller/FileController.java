@@ -4,7 +4,9 @@ import com.sagun.file_storage_aws.Service.FileService;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
 import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
+import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,34 +16,35 @@ import java.net.URL;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/files/uploads")
+@RequestMapping("/api/v1/files")
 @RequiredArgsConstructor
 public class FileController {
 
     private final FileService fileService;
 
-    @PostMapping
+    @PostMapping("/uploads")
     public ResponseEntity<PresignedUploadResponseDto> upload(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                                              @RequestBody FileRequestDto fileRequestDto){
         return ResponseEntity.ok(fileService.upload(userPrincipal,fileRequestDto));
     }
 
-    @PostMapping("/{fileId}/success")
+    @PostMapping("/uploads/{fileId}/success")
     public ResponseEntity<Void> success(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                                              @PathVariable UUID fileId){
         return fileService.success(userPrincipal,fileId);
     }
 
-    @PostMapping("/{fileId}/failed")
+    @PostMapping("/uploads/{fileId}/failed")
     public ResponseEntity<Void> failed(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                         @PathVariable UUID fileId){
-        System.out.println("here 1");
         return fileService.failed(userPrincipal,fileId);
     }
 
-    @GetMapping("/download")
-    public URL download(){
-        return fileService.downloadUrl();
+    @GetMapping("/{folderId}/{fileId}/download")
+    public ResponseEntity<FileResponseDto>  download(@AuthenticationPrincipal UserPrincipal principal,
+                                                     @PathVariable UUID folderId,
+                                                     @PathVariable UUID fileId){
+        return fileService.downloadUrl(principal, folderId,fileId);
     }
 
 }

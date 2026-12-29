@@ -5,6 +5,9 @@ import com.sagun.file_storage_aws.enums.UploadStatus;
 import lombok.Builder;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 @Builder
@@ -32,6 +35,8 @@ public record FileResponseDto(
                 .mimeType(file.getMimeType())
                 .sizeBytes(file.getSizeBytes())
                 .status(file.getStatus())
+                .downloadUrl(downloadUrl)
+                .downloadUrlExpiresAt(downloadUrlExpiresAt)
                 .isTrashed(file.getIsTrashed())
                 .createdAt(file.getCreatedAt())
                 .updatedAt(file.getUpdatedAt())

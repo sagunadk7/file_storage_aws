@@ -2,6 +2,7 @@ package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.config.S3PresignerConfig.AwsBucketName;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
+import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
 import com.sagun.file_storage_aws.entity.File;
 import com.sagun.file_storage_aws.entity.Folder;
@@ -22,9 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 
-import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,77 +44,55 @@ public class FileService {
             Duration.ofMinutes(15);
     private static final Duration UPLOAD_GRACE_PERIOD =
             Duration.ofMinutes(10);
-    private static final long MAX_STORAGE_QUOTA = 10L * 1024 * 1024 * 1024;
+
+    private static final Duration DOWNLOAD_EXPIRATION =
+            Duration.ofMinutes(5);
 
     @Transactional
-    public PresignedUploadResponseDto upload(UserPrincipal principal, FileRequestDto request){
+    public PresignedUploadResponseDto upload(UserPrincipal principal, FileRequestDto request) {
 
-        UUID ownerId = principal.getId();
-        if(Objects.isNull(ownerId)){
-            throw new BadCredentialsException("Invalid request");
+        UUID ownerId = getOwnerId(principal);
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
         }
 
         UUID folderId = request.folderId();
-        if(Objects.isNull(folderId) || folderId.toString().trim().isEmpty()){
+        if (folderId == null) {
             throw new IllegalArgumentException("Provide destination folder");
         }
 
-        String mimeType = request.mimeType() == null ? null : request.mimeType().trim();
-        if (mimeType == null || mimeType.isEmpty()) {
-            throw new IllegalArgumentException("Provide mimeType");
-        }
+        String fileName = requireText(request.name(), "Provide file name");
+        String mimeType = requireText(request.mimeType(), "Provide mimeType");
 
-        String fileName = request.name() == null ? null : request.name().trim();
-        if (fileName == null || fileName.isEmpty()) {
-            throw new IllegalArgumentException("Provide file name");
-        }
 
         Long fileSize = request.sizeBytes();
-        if(Objects.isNull(fileSize) || fileSize <= 0L){
+        if (fileSize == null || fileSize <= 0) {
             throw new IllegalArgumentException("Invalid size");
-        }
-
-        if(Objects.isNull(awsBucketName.name()) || awsBucketName.name().trim().isEmpty()){
-            throw new IllegalArgumentException("No bucket name");
         }
 
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new EntityNotFoundException("User does not exits"));
+
         long newUsed = owner.getStorageUsedBytes() + fileSize;
+        Folder folder = folderRepository.findByIdAndOwner(folderId, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Folder does not exists"));
+
+
+        Optional<File> existing = fileRepository.findByNameIgnoreCaseAndOwnerUserIdAndFolderAndIsTrashedFalse(fileName, ownerId, folder);
+
+        File file = existing.orElseGet(File::new);
+
+        if (existing.isPresent() && file.getStatus() != UploadStatus.FAILED) {
+            throw new DuplicateFileException("File with this name already exists in directory");
+        }
         if (newUsed > owner.getStorageQuotaBytes()) {
             throw new QuotaExceededException(String.format(
                     "Storage quota exceeded: used %d of %d bytes, requested %d",
                     owner.getStorageUsedBytes(), owner.getStorageQuotaBytes(), fileSize
-            ));
+            )
+            );
         }
-        Folder folder = folderRepository.findByIdAndOwner(folderId,ownerId)
-                .orElseThrow(()-> new ResourceNotFoundException("Folder does not exists"));
-
         String key = buildS3Key(ownerId, folderId, fileName);
-
-        Optional<File> existing = fileRepository.findByNameIgnoreCaseAndOwnerUserIdAndFolderAndIsTrashedFalse(fileName, ownerId,folder);
-        if(existing.isPresent()){
-            File file = existing.get();
-            if(file.getStatus().equals(UploadStatus.FAILED)){
-                file.setOwner(owner);
-                file.setFolder(folder);
-                file.setName(fileName);
-                file.setMimeType(mimeType);
-                file.setSizeBytes(fileSize);
-                file.setS3Bucket(awsBucketName.name());
-                file.setS3Key(key);
-                file.setStatus(UploadStatus.PENDING);
-                file.setUploadExpiresAt(Instant.now().plus(UPLOAD_EXPIRATION));
-                owner.setStorageUsedBytes(newUsed);
-                File saved = fileRepository.save(file);
-                PresignedPutObjectRequest presignedPutObjectRequest = awsS3PresignedService.generateUploadUrl(key, fileSize, mimeType, Duration.ofMinutes(15));
-                return PresignedUploadResponseDto.from(saved,presignedPutObjectRequest);
-            } else {
-                throw new DuplicateFileException("File with this name already exists in this directory");
-            }
-        }
-
-        File file = new File();
         file.setOwner(owner);
         file.setFolder(folder);
         file.setName(fileName);
@@ -124,18 +103,15 @@ public class FileService {
         file.setStatus(UploadStatus.PENDING);
         file.setUploadExpiresAt(Instant.now().plus(UPLOAD_EXPIRATION));
         owner.setStorageUsedBytes(newUsed);
-
         File saved = fileRepository.save(file);
         PresignedPutObjectRequest presignedPutObjectRequest = awsS3PresignedService.generateUploadUrl(key, fileSize, mimeType, UPLOAD_EXPIRATION);
-        return PresignedUploadResponseDto.from(saved,presignedPutObjectRequest);
+        return PresignedUploadResponseDto.from(saved, presignedPutObjectRequest);
     }
 
     @Transactional
     public ResponseEntity<Void> success(UserPrincipal principal, UUID fileId){
-        UUID ownerId = principal.getId();
-        if(ownerId == null){
-            throw new BadCredentialsException("Invalid request");
-        }
+        UUID ownerId = getOwnerId(principal);
+
         File file = fileRepository.findByFileIdAndOwnerUserIdAndIsTrashedFalse(fileId,ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
         if (file.getStatus() != UploadStatus.PENDING) {
             throw new IllegalStateException("File is not in PENDING state");
@@ -184,9 +160,29 @@ public class FileService {
     }
 
     @Transactional
-    public URL downloadUrl(){
-        return awsS3PresignedService.generateDownloadUrl("users/e337eb06-caae-4fa7-ba8a-1f58fb47a5e4/folders/f7fa4216-73e6-4bc0-8d2a-faa989e40b3d/bbef861d-abfd-4212-985d-f81f5cc4e14c-photo-1498050108023-c5249f4df085.jpeg", Duration.ofDays(1)).url();
+    public ResponseEntity<FileResponseDto>  downloadUrl(UserPrincipal principal, UUID folderId, UUID fileId ){
+        UUID ownerId = principal.getId();
 
+        File file = fileRepository.findByFileIdAndFolderFolderIdAndOwnerUserIdAndIsTrashedFalse(fileId, folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exits"));
+
+        String s3Key = file.getS3Key();
+
+        String downloadUrl = awsS3PresignedService.generateDownloadUrl(s3Key, DOWNLOAD_EXPIRATION).toString();
+        return ResponseEntity.ok().body(FileResponseDto.from(file,downloadUrl,Instant.now().plus(DOWNLOAD_EXPIRATION)));
+    }
+
+    private UUID getOwnerId(UserPrincipal principal){
+        if(principal == null || principal.getId() == null){
+            throw new BadCredentialsException("Invalid Request");
+        }
+
+        return principal.getId();
+    }
+    private String requireText(String value, String message){
+        if(value == null || value.isBlank()){
+            throw new IllegalArgumentException(message);
+        }
+        return value.trim();
     }
 
     private String buildS3Key(UUID ownerId, UUID folderId, String fileName) {
