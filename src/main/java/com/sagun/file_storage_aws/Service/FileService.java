@@ -1,7 +1,9 @@
 package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.config.S3PresignerConfig.AwsBucketName;
+import com.sagun.file_storage_aws.dto.request.FilePatchRequestDto;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
+import com.sagun.file_storage_aws.dto.response.FilePatchResponseDto;
 import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
 import com.sagun.file_storage_aws.entity.File;
@@ -25,10 +27,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -159,7 +158,7 @@ public class FileService {
         return ResponseEntity.ok().build();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public ResponseEntity<FileResponseDto>  downloadUrl(UserPrincipal principal, UUID folderId, UUID fileId ){
         UUID ownerId = principal.getId();
 
@@ -169,6 +168,84 @@ public class FileService {
 
         String downloadUrl = awsS3PresignedService.generateDownloadUrl(s3Key, DOWNLOAD_EXPIRATION).toString();
         return ResponseEntity.ok().body(FileResponseDto.from(file,downloadUrl,Instant.now().plus(DOWNLOAD_EXPIRATION)));
+    }
+
+    @Transactional
+    public Map<String, Object> patchFile(UserPrincipal principal, UUID fileId, FilePatchRequestDto request){
+        UUID ownerId = getOwnerId(principal);
+        File file = fileRepository.findByFileIdAndOwnerUserId(fileId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        if(Boolean.TRUE.equals(file.getIsTrashed())){
+            throw new ResourceNotFoundException("File does not exits");
+        }
+        boolean hasName = request.name() != null && !request.name().trim().isEmpty();
+        boolean hasMove = request.movedToFolderId() != null;
+
+        if(!hasMove && !hasName){
+            throw new IllegalArgumentException("At least one of 'name' or 'movedToFolderId' must be provided");
+        }
+        Map<String, Object> filePatchResponse = new LinkedHashMap<>();
+        List<String> messages = new ArrayList<>();
+
+        boolean renameApplied = false;
+        boolean moveApplied = false;
+
+        User owner = userRepository.findById(ownerId).orElseThrow(() -> new EntityNotFoundException("User does not exists"));
+
+        Folder destination = file.getFolder();
+        boolean moveRequested = false;
+        boolean moveRejected = false;
+
+        if(hasMove){
+            moveRequested = true;
+            try {
+                if(request.movedToFolderId().equals(file.getFolder().getFolderId())){
+                    messages.add("Move failed: cannot move to the same folder");
+                    moveRejected = true;
+                } else {
+                    Optional<Folder> target = folderRepository.findByIdAndOwner(
+                            request.movedToFolderId(), ownerId
+                    );
+                    if(target.isEmpty()){
+                        messages.add("Move failed: folder "+ request.movedToFolderId()+ " does not exists");
+                    } else if (Boolean.TRUE.equals(target.get().getIsTrashed())) {
+                        messages.add("Move failed: folder is in trash ");
+                    } else {
+                        destination = target.get();
+                    }
+                }
+            } catch (Exception e){
+                messages.add("Move failed: " + e.getMessage());
+                moveRejected = true;
+            }
+        }
+
+        if(hasName){
+            try {
+                boolean sameName = request.name().equals(file.getName());
+                boolean exists = fileRepository.existsByNameIgnoreCaseAndOwnerAndFolder(request.name(), owner, destination);
+                if(exists && !sameName){
+                    messages.add("Rename failed: a file with this name already exits in the destination folder");
+                } else {
+                    file.setName(request.name());
+                    renameApplied = !sameName;
+                }
+            } catch (Exception e){
+                messages.add("Rename failed: "+ e.getMessage());
+            }
+        }
+
+        if(moveRequested && !moveRejected){
+            file.setFolder(destination);
+            moveApplied =true;
+        }
+
+        filePatchResponse.put("success",messages.isEmpty());
+        filePatchResponse.put("renameApplied",renameApplied);
+        filePatchResponse.put("moveApplied", moveApplied);
+        filePatchResponse.put("messages",messages);
+        filePatchResponse.put("item",FilePatchResponseDto.from(file));
+
+        return filePatchResponse;
     }
 
     private UUID getOwnerId(UserPrincipal principal){

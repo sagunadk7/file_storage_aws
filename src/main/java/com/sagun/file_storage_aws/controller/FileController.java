@@ -1,6 +1,7 @@
 package com.sagun.file_storage_aws.controller;
 
 import com.sagun.file_storage_aws.Service.FileService;
+import com.sagun.file_storage_aws.dto.request.FilePatchRequestDto;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
 import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
@@ -13,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URL;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -45,6 +47,13 @@ public class FileController {
                                                      @PathVariable UUID folderId,
                                                      @PathVariable UUID fileId){
         return fileService.downloadUrl(principal, folderId,fileId);
+    }
+
+    @PatchMapping("/{fileId}")
+    public ResponseEntity<Map<String, Object>>  patch(@AuthenticationPrincipal UserPrincipal principal,
+                                                      @PathVariable UUID fileId,
+                                                      @RequestBody FilePatchRequestDto request){
+        return ResponseEntity.ok(fileService.patchFile(principal,fileId, request));
     }
 
 }

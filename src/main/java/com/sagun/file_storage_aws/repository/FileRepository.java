@@ -23,7 +23,7 @@ public interface FileRepository extends JpaRepository<File, UUID> {
     boolean existsByNameIgnoreCaseAndOwnerAndFolder(String name,User owner, Folder folder);
     Optional<File> findByFileIdAndOwnerUserIdAndIsTrashedFalse(UUID fileId, UUID ownerId);
     Optional<File> findByNameIgnoreCaseAndOwnerUserIdAndFolderAndIsTrashedFalse(String name, UUID ownerId, Folder folder);
-
+    Optional<File> findByFileIdAndOwnerUserId(UUID fileId, UUID ownerId);
     @Query("""
     SELECT f.fileId
     FROM File f
