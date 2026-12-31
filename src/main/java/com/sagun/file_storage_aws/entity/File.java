@@ -62,6 +62,9 @@ public class File {
     @Column(name = "is_trashed", nullable = false)
     private Boolean isTrashed = false;
 
+    @Column(name = "trashed_at")
+    private Instant trashedAt;
+
     @CreationTimestamp
     @Column(name = "created_at",nullable = false, updatable = false)
     private Instant createdAt;

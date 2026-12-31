@@ -1,5 +1,6 @@
 package com.sagun.file_storage_aws.repository;
 
+import com.sagun.file_storage_aws.entity.File;
 import com.sagun.file_storage_aws.entity.Folder;
 import com.sagun.file_storage_aws.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,5 +23,7 @@ public interface FolderRepository extends JpaRepository<Folder, UUID> {
 
     List<Folder> findByAndParentFolderIsNullAndOwnerAndIsTrashedFalseOrderByNameAsc(User user);
     List<Folder> findByParentFolderAndOwnerAndIsTrashedFalseOrderByNameAsc(Folder parentFolder, User user);
+    Optional<Folder> findByFolderIdAndOwnerUserIdAndIsTrashedFalse(UUID folderId, UUID ownerId);
+
 
 }

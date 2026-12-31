@@ -6,6 +6,7 @@ import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
 import com.sagun.file_storage_aws.dto.response.SubFolderDto;
+import com.sagun.file_storage_aws.entity.File;
 import com.sagun.file_storage_aws.entity.Folder;
 import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.exception.DuplicateFolderException;
@@ -17,6 +18,8 @@ import com.sagun.file_storage_aws.repository.FolderRepository;
 import com.sagun.file_storage_aws.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -173,6 +176,26 @@ public class FolderService {
             throw new DuplicateFolderException("Folder name is already taken in this directory");
         }
 
+    }
+
+    @Transactional
+    public ResponseEntity<Void> delete(UserPrincipal principal, UUID folderId){
+        UUID ownerId = getOwnerId(principal);
+        Folder folder = folderRepository.findByFolderIdAndOwnerUserIdAndIsTrashedFalse(folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        if(!ownerId.equals(folder.getOwner().getUserId())){
+            throw new ForbiddenAccessException("Invalid Access");
+        }
+        folder.setIsTrashed(true);
+        folder.setTrashedAt(Instant.now());
+        return ResponseEntity.noContent().build();
+    }
+
+    private UUID getOwnerId(UserPrincipal principal){
+        if(principal == null || principal.getId() == null){
+            throw new BadCredentialsException("Invalid Request");
+        }
+
+        return principal.getId();
     }
 
     private User loadOwner(UUID userId){

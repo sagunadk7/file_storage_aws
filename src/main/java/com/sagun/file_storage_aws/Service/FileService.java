@@ -11,6 +11,7 @@ import com.sagun.file_storage_aws.entity.Folder;
 import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.enums.UploadStatus;
 import com.sagun.file_storage_aws.exception.DuplicateFileException;
+import com.sagun.file_storage_aws.exception.ForbiddenAccessException;
 import com.sagun.file_storage_aws.exception.QuotaExceededException;
 import com.sagun.file_storage_aws.exception.ResourceNotFoundException;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
@@ -246,6 +247,18 @@ public class FileService {
         filePatchResponse.put("item",FilePatchResponseDto.from(file));
 
         return filePatchResponse;
+    }
+
+    @Transactional
+    public ResponseEntity<Void> delete(UserPrincipal principal, UUID fileId){
+        UUID ownerId = getOwnerId(principal);
+        File file = fileRepository.findByFileIdAndOwnerUserIdAndIsTrashedFalse(fileId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        if(!ownerId.equals(file.getOwner().getUserId())){
+            throw new ForbiddenAccessException("Invalid Access");
+        }
+        file.setIsTrashed(true);
+        file.setTrashedAt(Instant.now());
+        return ResponseEntity.noContent().build();
     }
 
     private UUID getOwnerId(UserPrincipal principal){

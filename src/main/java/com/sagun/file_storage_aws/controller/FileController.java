@@ -5,15 +5,12 @@ import com.sagun.file_storage_aws.dto.request.FilePatchRequestDto;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
 import com.sagun.file_storage_aws.dto.response.FileResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
-import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URL;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,6 +51,12 @@ public class FileController {
                                                       @PathVariable UUID fileId,
                                                       @RequestBody FilePatchRequestDto request){
         return ResponseEntity.ok(fileService.patchFile(principal,fileId, request));
+    }
+
+    @DeleteMapping("/{fileId}")
+    public ResponseEntity<Void> deleteFolder(@AuthenticationPrincipal UserPrincipal principal,
+                                             @PathVariable UUID fileId){
+        return fileService.delete(principal,fileId);
     }
 
 }

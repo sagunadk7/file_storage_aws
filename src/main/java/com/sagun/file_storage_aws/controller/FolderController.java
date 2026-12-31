@@ -5,7 +5,6 @@ import com.sagun.file_storage_aws.dto.request.FolderRequestDto;
 import com.sagun.file_storage_aws.dto.request.FolderUpdateRequestDto;
 import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
 import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
-import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +45,11 @@ public class FolderController {
         return ResponseEntity.ok(folderService.updateFolder(principal,folderId,request));
     }
 
+    @DeleteMapping("/{folderId}")
+    public ResponseEntity<Void> deleteFolder(@AuthenticationPrincipal UserPrincipal principal,
+                                                          @PathVariable UUID folderId){
+        return folderService.delete(principal,folderId);
+    }
 
 
 }

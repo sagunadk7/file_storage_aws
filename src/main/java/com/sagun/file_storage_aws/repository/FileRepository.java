@@ -41,4 +41,5 @@ public interface FileRepository extends JpaRepository<File, UUID> {
     Optional<File> findByFileIdAndFolderFolderIdAndOwnerUserIdAndIsTrashedFalse(UUID fileId, UUID folderId, UUID ownerId);
 
 
+
 }
