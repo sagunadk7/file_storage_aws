@@ -256,11 +256,46 @@ public class FileService {
         if(!ownerId.equals(file.getOwner().getUserId())){
             throw new ForbiddenAccessException("Invalid Access");
         }
+        User owner = loadOwner(ownerId);
+        owner.setStorageUsedBytes(owner.getStorageUsedBytes() - file.getSizeBytes());
         file.setIsTrashed(true);
         file.setTrashedAt(Instant.now());
         return ResponseEntity.noContent().build();
     }
 
+    @Transactional
+    public ResponseEntity<Void> restore(UserPrincipal principal, UUID fileId){
+        UUID ownerId = getOwnerId(principal);
+        File file = fileRepository.findByFileIdAndOwnerUserId(fileId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        if(!file.getIsTrashed().equals(Boolean.TRUE)){
+            throw new IllegalStateException("File is already restored");
+        }
+        User owner = loadOwner(ownerId);
+        owner.setStorageUsedBytes(owner.getStorageUsedBytes() + file.getSizeBytes());
+        file.setIsTrashed(false);
+        file.setTrashedAt(null);
+        return ResponseEntity.ok().build();
+    }
+    
+    @Transactional
+    public ResponseEntity<Void> permanentDelete(UserPrincipal principal, UUID fileId){
+        UUID ownerId = getOwnerId(principal);
+        File file = fileRepository.findTrashFileByIdAndOwner(fileId, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        if(awsS3PresignedService.verifyUploadObject(file)){
+            awsS3PresignedService.deleteUploadObject(file);
+            User owner = loadOwner(ownerId);
+            owner.setStorageUsedBytes(owner.getStorageUsedBytes() - file.getSizeBytes());
+            fileRepository.delete(file);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    private User loadOwner(UUID userId){
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
     private UUID getOwnerId(UserPrincipal principal){
         if(principal == null || principal.getId() == null){
             throw new BadCredentialsException("Invalid Request");

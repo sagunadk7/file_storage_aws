@@ -53,10 +53,22 @@ public class FileController {
         return ResponseEntity.ok(fileService.patchFile(principal,fileId, request));
     }
 
-    @DeleteMapping("/{fileId}")
+    @DeleteMapping("/{fileId}/trash")
     public ResponseEntity<Void> deleteFolder(@AuthenticationPrincipal UserPrincipal principal,
                                              @PathVariable UUID fileId){
         return fileService.delete(principal,fileId);
+    }
+
+    @PatchMapping("/{fileId}/restore")
+    public ResponseEntity<Void> restoreFile(@AuthenticationPrincipal UserPrincipal principal,
+                                            @PathVariable UUID fileId){
+        return fileService.restore(principal,fileId);
+    }
+
+    @DeleteMapping("/{fileId}/permanent")
+    public ResponseEntity<Void> permanentDelete(@AuthenticationPrincipal UserPrincipal principal,
+                                                @PathVariable UUID fileId){
+        return fileService.permanentDelete(principal,fileId);
     }
 
 }

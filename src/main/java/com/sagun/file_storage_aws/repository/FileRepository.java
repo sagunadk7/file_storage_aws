@@ -38,6 +38,9 @@ public interface FileRepository extends JpaRepository<File, UUID> {
             Pageable pageable
     );
 
+    @Query("SELECT f FROM File f WHERE f.fileId = :id AND f.owner.userId = :ownerId AND f.isTrashed = true")
+    Optional<File> findTrashFileByIdAndOwner(@Param("id") UUID id, @Param("ownerId") UUID ownerId);
+
     Optional<File> findByFileIdAndFolderFolderIdAndOwnerUserIdAndIsTrashedFalse(UUID fileId, UUID folderId, UUID ownerId);
 
 

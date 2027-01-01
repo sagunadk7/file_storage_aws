@@ -181,13 +181,25 @@ public class FolderService {
     @Transactional
     public ResponseEntity<Void> delete(UserPrincipal principal, UUID folderId){
         UUID ownerId = getOwnerId(principal);
-        Folder folder = folderRepository.findByFolderIdAndOwnerUserIdAndIsTrashedFalse(folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exists"));
+        Folder folder = folderRepository.findByFolderIdAndOwnerUserIdAndIsTrashedFalse(folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("Folder does not exists"));
         if(!ownerId.equals(folder.getOwner().getUserId())){
             throw new ForbiddenAccessException("Invalid Access");
         }
         folder.setIsTrashed(true);
         folder.setTrashedAt(Instant.now());
         return ResponseEntity.noContent().build();
+    }
+
+    @Transactional
+    public ResponseEntity<Void> restore(UserPrincipal principal, UUID folderId) {
+        UUID ownerId = getOwnerId(principal);
+        Folder folder = folderRepository.findByIdAndOwnerAll(folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("Folder does not exists"));
+        if (!folder.getIsTrashed().equals(Boolean.TRUE)) {
+            throw new IllegalStateException("folder is already restored");
+        }
+        folder.setIsTrashed(false);
+        folder.setTrashedAt(null);
+        return ResponseEntity.ok().build();
     }
 
     private UUID getOwnerId(UserPrincipal principal){
@@ -197,6 +209,8 @@ public class FolderService {
 
         return principal.getId();
     }
+
+
 
     private User loadOwner(UUID userId){
         return userRepository.findById(userId)

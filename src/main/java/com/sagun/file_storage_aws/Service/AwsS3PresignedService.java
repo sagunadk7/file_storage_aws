@@ -2,6 +2,7 @@ package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.config.S3PresignerConfig.AwsBucketName;
 import com.sagun.file_storage_aws.entity.File;
+import com.sagun.file_storage_aws.entity.Folder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -51,6 +52,13 @@ public class AwsS3PresignedService {
                 .build();
 
         return presigner.presignGetObject(presignRequest).url();
+    }
+
+    public void deleteUploadObject(File file){
+        s3Client.deleteObject(DeleteObjectRequest.builder()
+                .bucket(awsBucketName.name())
+                .key(file.getS3Key())
+                .build());
     }
 
     public boolean verifyUploadObject(File file){

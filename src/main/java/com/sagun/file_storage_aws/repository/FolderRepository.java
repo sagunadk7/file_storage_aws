@@ -21,6 +21,9 @@ public interface FolderRepository extends JpaRepository<Folder, UUID> {
     @Query("SELECT f FROM Folder f WHERE f.folderId = :id AND f.owner.userId = :ownerId AND f.isTrashed = false")
     Optional<Folder> findByIdAndOwner(@Param("id") UUID id, @Param("ownerId") UUID ownerId);
 
+    @Query("SELECT f FROM Folder f WHERE f.folderId = :id AND f.owner.userId = :ownerId")
+    Optional<Folder> findByIdAndOwnerAll(@Param("id") UUID id, @Param("ownerId") UUID ownerId);
+
     List<Folder> findByAndParentFolderIsNullAndOwnerAndIsTrashedFalseOrderByNameAsc(User user);
     List<Folder> findByParentFolderAndOwnerAndIsTrashedFalseOrderByNameAsc(Folder parentFolder, User user);
     Optional<Folder> findByFolderIdAndOwnerUserIdAndIsTrashedFalse(UUID folderId, UUID ownerId);

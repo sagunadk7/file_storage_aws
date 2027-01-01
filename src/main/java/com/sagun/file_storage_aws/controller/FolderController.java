@@ -45,10 +45,17 @@ public class FolderController {
         return ResponseEntity.ok(folderService.updateFolder(principal,folderId,request));
     }
 
-    @DeleteMapping("/{folderId}")
+    @DeleteMapping("/{folderId}/trash")
     public ResponseEntity<Void> deleteFolder(@AuthenticationPrincipal UserPrincipal principal,
                                                           @PathVariable UUID folderId){
         return folderService.delete(principal,folderId);
+    }
+
+
+    @PatchMapping("/{folderId}/restore")
+    public ResponseEntity<Void> restoreFolder(@AuthenticationPrincipal UserPrincipal principal,
+                                             @PathVariable UUID folderId){
+        return folderService.restore(principal,folderId);
     }
 
 
