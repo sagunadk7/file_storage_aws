@@ -4,7 +4,7 @@ import com.sagun.file_storage_aws.config.S3PresignerConfig.AwsBucketName;
 import com.sagun.file_storage_aws.dto.request.FilePatchRequestDto;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
 import com.sagun.file_storage_aws.dto.response.FilePatchResponseDto;
-import com.sagun.file_storage_aws.dto.response.FileResponseDto;
+import com.sagun.file_storage_aws.dto.response.FileDownloadResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
 import com.sagun.file_storage_aws.entity.File;
 import com.sagun.file_storage_aws.entity.Folder;
@@ -160,7 +160,7 @@ public class FileService {
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<FileResponseDto>  downloadUrl(UserPrincipal principal, UUID folderId, UUID fileId ){
+    public ResponseEntity<FileDownloadResponseDto>  downloadUrl(UserPrincipal principal, UUID folderId, UUID fileId ){
         UUID ownerId = principal.getId();
 
         File file = fileRepository.findByFileIdAndFolderFolderIdAndOwnerUserIdAndIsTrashedFalse(fileId, folderId, ownerId).orElseThrow(() -> new ResourceNotFoundException("File does not exits"));
@@ -168,7 +168,7 @@ public class FileService {
         String s3Key = file.getS3Key();
 
         String downloadUrl = awsS3PresignedService.generateDownloadUrl(s3Key, DOWNLOAD_EXPIRATION).toString();
-        return ResponseEntity.ok().body(FileResponseDto.from(file,downloadUrl,Instant.now().plus(DOWNLOAD_EXPIRATION)));
+        return ResponseEntity.ok().body(FileDownloadResponseDto.from(file,downloadUrl,Instant.now().plus(DOWNLOAD_EXPIRATION)));
     }
 
     @Transactional

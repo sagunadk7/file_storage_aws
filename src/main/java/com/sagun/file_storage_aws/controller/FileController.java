@@ -3,7 +3,7 @@ package com.sagun.file_storage_aws.controller;
 import com.sagun.file_storage_aws.Service.FileService;
 import com.sagun.file_storage_aws.dto.request.FilePatchRequestDto;
 import com.sagun.file_storage_aws.dto.request.FileRequestDto;
-import com.sagun.file_storage_aws.dto.response.FileResponseDto;
+import com.sagun.file_storage_aws.dto.response.FileDownloadResponseDto;
 import com.sagun.file_storage_aws.dto.response.PresignedUploadResponseDto;
 import com.sagun.file_storage_aws.principal.UserPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -40,9 +40,9 @@ public class FileController {
     }
 
     @GetMapping("/{folderId}/{fileId}/download")
-    public ResponseEntity<FileResponseDto>  download(@AuthenticationPrincipal UserPrincipal principal,
-                                                     @PathVariable UUID folderId,
-                                                     @PathVariable UUID fileId){
+    public ResponseEntity<FileDownloadResponseDto>  download(@AuthenticationPrincipal UserPrincipal principal,
+                                                             @PathVariable UUID folderId,
+                                                             @PathVariable UUID fileId){
         return fileService.downloadUrl(principal, folderId,fileId);
     }
 

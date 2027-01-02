@@ -2,11 +2,7 @@ package com.sagun.file_storage_aws.Service;
 
 import com.sagun.file_storage_aws.dto.request.FolderRequestDto;
 import com.sagun.file_storage_aws.dto.request.FolderUpdateRequestDto;
-import com.sagun.file_storage_aws.dto.response.FileResponseDto;
-import com.sagun.file_storage_aws.dto.response.FolderDetailResponseDto;
-import com.sagun.file_storage_aws.dto.response.FolderResponseDto;
-import com.sagun.file_storage_aws.dto.response.SubFolderDto;
-import com.sagun.file_storage_aws.entity.File;
+import com.sagun.file_storage_aws.dto.response.*;
 import com.sagun.file_storage_aws.entity.Folder;
 import com.sagun.file_storage_aws.entity.User;
 import com.sagun.file_storage_aws.exception.DuplicateFolderException;
@@ -104,7 +100,7 @@ public class FolderService {
 
         List<FileResponseDto> files = fileRepository.findByFolderAndOwnerAndIsTrashedFalseOrderByCreatedAtDesc(folder, owner)
                 .stream()
-                .map(file -> FileResponseDto.from(file, "Not yet", Instant.now()))
+                .map(FileResponseDto::from)
                 .toList();
 
         return FolderDetailResponseDto.from(folder,files,subfolders);
